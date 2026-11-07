@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CountStat } from "@/components/count-stat";
@@ -9,7 +10,25 @@ import { Reveal } from "@/components/reveal";
 import { ServiceIndex } from "@/components/service-index";
 import { StudioTeaser } from "@/components/studio-teaser";
 import { buttonVariants } from "@/components/ui/button";
-import { processSteps, projects, reviews, servicePhotos, services, stats, trades } from "@/lib/content";
+import { company as site, processSteps, projects, reviews, servicePhotos, services, stats, trades } from "@/lib/content";
+import { pageMeta, siteUrl } from "@/lib/meta";
+
+export const metadata: Metadata = pageMeta({ path: "/" });
+
+/** Structured data for the fictional business, so the concept shows what a real client's site would include. */
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "GeneralContractor",
+  name: `${site.name} (concept project)`,
+  description: `Concept project. ${site.name} is a fictional Denver contractor built as a portfolio piece. It is not a real company.`,
+  url: `${siteUrl}/`,
+  telephone: site.phoneHref.replace(/^tel:\+1(\d{3})(\d{3})(\d{4})$/, "+1-$1-$2-$3"),
+  email: site.email,
+  image: `${siteUrl}/og.jpg`,
+  areaServed: { "@type": "Place", name: "Denver and the Front Range, Colorado (example area)" },
+  slogan: "Concept project",
+  disambiguatingDescription: "Fictional business for a concept website. No real address, license, or reviews.",
+};
 
 const walkFrames = [
   {
@@ -38,6 +57,7 @@ export default function HomePage() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <HomeHero />
 
       <section className="shell">

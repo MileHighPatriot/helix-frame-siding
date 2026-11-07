@@ -3,11 +3,14 @@ import Link from "next/link";
 import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 import { blueprints, getProject } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Blueprints",
-  description: "Original plan sheets from Helix framing, siding, deck, and addition work.",
-};
+  description:
+    "Original plan sheets from Helix framing, siding, deck, and addition work.",
+  path: "/blueprints/",
+});
 
 export default function BlueprintsPage() {
   return (

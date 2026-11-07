@@ -5,11 +5,14 @@ import { EstimateForm } from "@/components/forms/estimate-form";
 import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 import { company } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Estimates",
-  description: "Build a framing, siding, deck, remodel, or addition scope with Helix Frame & Siding.",
-};
+  description:
+    "Build a framing, siding, deck, remodel, or addition scope with Helix Frame & Siding.",
+  path: "/estimates/",
+});
 
 const steps = ["Services", "Design", "Size and site", "Address, timeline, budget", "Contact", "Review and send"];
 

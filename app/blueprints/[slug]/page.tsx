@@ -5,6 +5,7 @@ import { BeforeAfter } from "@/components/before-after";
 import { BlueprintViewer } from "@/components/blueprint-viewer";
 import { Reveal } from "@/components/reveal";
 import { blueprintComparisons, blueprints, getBlueprint, getProject } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const sheet = getBlueprint(slug);
   if (!sheet) return { title: "Blueprint" };
-  return { title: sheet.title, description: sheet.summary };
+  return pageMeta({ title: sheet.title, description: sheet.summary, path: `/blueprints/${slug}/` });
 }
 
 export default async function BlueprintPage({ params }: Props) {

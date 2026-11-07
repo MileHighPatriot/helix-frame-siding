@@ -3,11 +3,14 @@ import { PageHero } from "@/components/page-hero";
 import { Photo } from "@/components/photo";
 import { Reveal } from "@/components/reveal";
 import { team } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Team",
-  description: "The Helix crew: framing, siding, stairs, the shop, estimating, and permits.",
-};
+  description:
+    "The Helix crew: framing, siding, stairs, the shop, estimating, and permits.",
+  path: "/team/",
+});
 
 export default function TeamPage() {
   return (

@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 import { reviews } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Reviews",
-  description: "Notes from Helix framing, siding, deck, and addition clients across the Front Range.",
-};
+  description:
+    "Notes from Helix framing, siding, deck, and addition clients across the Front Range.",
+  path: "/reviews/",
+});
 
 export default function ReviewsPage() {
   return (

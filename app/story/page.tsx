@@ -5,11 +5,14 @@ import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 import { buttonVariants } from "@/components/ui/button";
 import { chapters } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Story",
-  description: "How Helix Frame & Siding grew from a Globeville framing bay into a structure and envelope company.",
-};
+  description:
+    "How Helix Frame & Siding grew from a Globeville framing bay into a structure and envelope company.",
+  path: "/story/",
+});
 
 export default function StoryPage() {
   return (

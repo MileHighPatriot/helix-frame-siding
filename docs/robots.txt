@@ -1,0 +1,4 @@
+User-Agent: *
+Allow: /
+
+Sitemap: https://helix.5280webs.com/sitemap.xml

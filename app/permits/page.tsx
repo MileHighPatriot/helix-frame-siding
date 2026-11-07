@@ -4,11 +4,14 @@ import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { jurisdictions, permitSplit } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Permits",
-  description: "Helix permit services for Denver, Jefferson, Adams, Arapahoe, and Boulder framing and siding projects.",
-};
+  description:
+    "Helix permit services for Denver, Jefferson, Adams, Arapahoe, and Boulder framing and siding projects.",
+  path: "/permits/",
+});
 
 export default function PermitsPage() {
   return (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { homeTitle, ogImage, siteDescription, siteUrl } from "@/lib/meta";
 import "./globals.css";
 
 const geist = Geist({
@@ -24,12 +25,21 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(`${siteUrl}/`),
   title: {
-    default: "Helix Frame & Siding",
+    default: homeTitle,
     template: "%s · Helix Frame & Siding",
   },
-  description:
-    "Denver and Front Range framing, siding, decks, outdoor structures, remodels, and additions. Helix self-performs the structure and the envelope, and schedules a bench of trades for the rest.",
+  description: siteDescription,
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    siteName: "Helix Frame & Siding (concept)",
+    title: `${homeTitle} (concept)`,
+    description: siteDescription,
+    images: [ogImage],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

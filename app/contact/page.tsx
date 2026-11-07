@@ -3,11 +3,14 @@ import { ContactForm } from "@/components/forms/contact-form";
 import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 import { company } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Contact",
-  description: "Call, email, or visit Helix Frame & Siding in Denver.",
-};
+  description:
+    "Call, email, or visit Helix Frame & Siding in Denver.",
+  path: "/contact/",
+});
 
 export default function ContactPage() {
   return (

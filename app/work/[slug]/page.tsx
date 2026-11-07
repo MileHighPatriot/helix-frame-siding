@@ -6,6 +6,7 @@ import { PageHero } from "@/components/page-hero";
 import { Photo } from "@/components/photo";
 import { Reveal } from "@/components/reveal";
 import { getProject, getTradeByName, projectPhotos, projects, serviceName } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const project = getProject(slug);
   if (!project) return { title: "Project" };
-  return { title: project.title, description: project.summary };
+  return pageMeta({ title: project.title, description: project.summary, path: `/work/${slug}/` });
 }
 
 export default async function ProjectPage({ params }: Props) {

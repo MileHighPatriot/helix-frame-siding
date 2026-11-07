@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Reveal } from "@/components/reveal";
 import { getTrade, trades } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const trade = getTrade(slug);
   if (!trade) return { title: "Trade" };
-  return { title: trade.name, description: trade.owns };
+  return pageMeta({ title: trade.name, description: trade.owns, path: `/trades/${slug}/` });
 }
 
 export default async function TradePage({ params }: Props) {

@@ -3,12 +3,14 @@ import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 import { StudioHub } from "@/components/studio-hub";
 import { services } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Design studio",
   description:
     "Configure siding, decks, outdoor structures, remodels, additions, and framing in live 3D, then send the design to Helix as an estimate.",
-};
+  path: "/studio/",
+});
 
 const steps = [
   {

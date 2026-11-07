@@ -5,11 +5,14 @@ import { Reveal } from "@/components/reveal";
 import { buttonVariants } from "@/components/ui/button";
 import { trades } from "@/lib/content";
 import { cn } from "cn";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Trade network",
-  description: "The electricians, plumbers, roofers, and other trades Helix schedules on framing and siding jobs.",
-};
+  description:
+    "The electricians, plumbers, roofers, and other trades Helix schedules on framing and siding jobs.",
+  path: "/trades/",
+});
 
 export default function TradesPage() {
   return (

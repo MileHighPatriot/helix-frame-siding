@@ -8,11 +8,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { servicePhotos, services } from "@/lib/content";
 import { defaultDesignId } from "@/lib/scenes";
 import { cn } from "cn";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Services",
-  description: "Framing, siding, decking, outdoor structures, remodels, and additions from Helix Frame & Siding.",
-};
+  description:
+    "Framing, siding, decking, outdoor structures, remodels, and additions from Helix Frame & Siding.",
+  path: "/services/",
+});
 
 export default function ServicesPage() {
   return (

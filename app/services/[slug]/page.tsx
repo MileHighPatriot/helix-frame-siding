@@ -17,6 +17,7 @@ import {
   serviceTrades,
   services,
 } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const service = getService(slug);
   if (!service) return { title: "Service" };
-  return { title: service.name, description: service.summary };
+  return pageMeta({ title: service.name, description: service.summary, path: `/services/${slug}/` });
 }
 
 export default async function ServicePage({ params }: Props) {
