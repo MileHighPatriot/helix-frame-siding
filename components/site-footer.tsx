@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -7,8 +8,34 @@ import { cn } from "cn";
 
 export function SiteFooter() {
   return (
-    <footer className="ink">
-      <div className="shell py-20 md:py-28">
+    <footer className="ink relative isolate overflow-hidden">
+      <div aria-hidden className="frame-wall pointer-events-none absolute inset-x-0 top-0 h-[26rem] overflow-hidden md:h-[30rem]">
+        <svg viewBox="0 0 1220 420" preserveAspectRatio="xMidYMax slice" className="h-full w-full">
+          <rect className="wall-plate" style={{ "--i": 0 } as CSSProperties} x="0" y="396" width="1220" height="22" />
+          <rect className="wall-plate" style={{ "--i": 1 } as CSSProperties} x="0" y="2" width="1220" height="18" />
+          <rect className="wall-plate" style={{ "--i": 2 } as CSSProperties} x="0" y="20" width="1220" height="18" />
+          <rect className="wall-stud" style={{ "--i": 3 } as CSSProperties} x="0" y="38" width="20" height="358" />
+          <rect className="wall-stud" style={{ "--i": 4 } as CSSProperties} x="100" y="38" width="20" height="358" />
+          <rect className="wall-stud" style={{ "--i": 5 } as CSSProperties} x="200" y="38" width="20" height="358" />
+          <rect className="wall-stud" style={{ "--i": 6 } as CSSProperties} x="300" y="38" width="20" height="358" />
+          <rect className="wall-stud" style={{ "--i": 7 } as CSSProperties} x="400" y="38" width="20" height="358" />
+          <rect className="wall-stud" style={{ "--i": 8 } as CSSProperties} x="900" y="38" width="20" height="358" />
+          <rect className="wall-stud" style={{ "--i": 9 } as CSSProperties} x="1000" y="38" width="20" height="358" />
+          <rect className="wall-stud" style={{ "--i": 10 } as CSSProperties} x="1100" y="38" width="20" height="358" />
+          <rect className="wall-stud" style={{ "--i": 11 } as CSSProperties} x="1200" y="38" width="20" height="358" />
+          <rect className="wall-stud" style={{ "--i": 12 } as CSSProperties} x="460" y="38" width="20" height="358" />
+          <rect className="wall-stud" style={{ "--i": 13 } as CSSProperties} x="480" y="170" width="20" height="226" />
+          <rect className="wall-stud" style={{ "--i": 14 } as CSSProperties} x="820" y="170" width="20" height="226" />
+          <rect className="wall-stud" style={{ "--i": 15 } as CSSProperties} x="840" y="38" width="20" height="358" />
+          <rect className="wall-plate" style={{ "--i": 16 } as CSSProperties} x="480" y="120" width="360" height="50" />
+          <rect className="wall-plate" style={{ "--i": 17 } as CSSProperties} x="500" y="300" width="320" height="20" />
+          <rect className="wall-stud" style={{ "--i": 18 } as CSSProperties} x="600" y="38" width="20" height="82" />
+          <rect className="wall-stud" style={{ "--i": 19 } as CSSProperties} x="600" y="320" width="20" height="76" />
+          <rect className="wall-stud" style={{ "--i": 20 } as CSSProperties} x="700" y="38" width="20" height="82" />
+          <rect className="wall-stud" style={{ "--i": 21 } as CSSProperties} x="700" y="320" width="20" height="76" />
+        </svg>
+      </div>
+      <div className="shell relative py-20 md:py-28">
         <div className="grid gap-10 lg:grid-cols-[1.3fr_0.7fr] lg:items-end">
           <div>
             <p className="eyebrow">Start with the address</p>

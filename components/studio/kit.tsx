@@ -584,11 +584,29 @@ export const glassMaterial = {
   envMapIntensity: 1.6,
 };
 
+/**
+ * Every pane of glass registers here so the stage can light the windows from inside at dusk
+ * (see Atmosphere in stage-canvas.tsx) without re-rendering each scene.
+ */
+export const glassPanes = new Set<THREE.MeshStandardMaterial>();
+export const glassGlow = { value: 0 };
+
+function registerGlass(material: THREE.MeshStandardMaterial | null) {
+  if (!material) return;
+  material.emissiveIntensity = glassGlow.value;
+  glassPanes.add(material);
+  return () => {
+    glassPanes.delete(material);
+  };
+}
+
 export function Glass({ w, h, z = 0, tint = glassMaterial.color }: { w: number; h: number; z?: number; tint?: string }) {
   return (
     <mesh position={[0, h / 2, z]}>
       <planeGeometry args={[w, h]} />
       <meshStandardMaterial
+        ref={registerGlass}
+        emissive="#ffbf73"
         color={tint}
         roughness={glassMaterial.roughness}
         metalness={glassMaterial.metalness}

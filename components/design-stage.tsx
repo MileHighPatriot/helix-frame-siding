@@ -1,9 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Minus, Move3d, Plus, RotateCcw } from "lucide-react";
-import { stageViews, type StageApi } from "@/components/studio/views";
+import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Camera, Maximize2, Minimize2, Minus, Moon, Move3d, Plus, RotateCcw, Sun, Sunset } from "lucide-react";
+import { stageLights, stageViews, type LightId, type StageApi } from "@/components/studio/views";
 import type { ServiceSlug } from "@/lib/content-types";
 import type { Selection } from "@/lib/scenes";
 import { cn } from "cn";
@@ -51,11 +51,59 @@ export function DesignStage({
   const views = stageViews[service];
   const [viewId, setViewId] = useState(views[0].id);
   const [ready, setReady] = useState(false);
+  const [light, setLight] = useState<LightId>("noon");
+  const [touched, setTouched] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const [calm, setCalm] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const apiRef = useRef<StageApi | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const fallback = <StageFallback />;
 
+  // The idle turn only runs while the model is on screen, and never under reduced motion.
+  useEffect(() => {
+    const node = rootRef.current;
+    if (!node) return;
+    setCalm(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const observer = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting), { threshold: 0.35 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  // Full-window mode: Escape closes it, and the page behind does not scroll.
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExpanded(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [expanded]);
+
+  function savePicture() {
+    const url = apiRef.current?.snapshot();
+    if (!url) return;
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `helix-${service}-design.jpg`;
+    link.click();
+  }
+
+  const lightIcons = { noon: Sun, golden: Sunset, dusk: Moon };
+
   return (
-    <div className={cn("relative isolate overflow-hidden bg-[#dce2e5] [&_canvas]:touch-pan-y!", className)}>
+    <div
+      ref={rootRef}
+      className={cn(
+        "relative isolate overflow-hidden bg-[#dce2e5] [&_canvas]:touch-pan-y!",
+        className,
+        expanded ? "fixed! inset-0! z-[80] aspect-auto! h-dvh! max-h-none! min-h-0! w-screen! rounded-none!" : undefined,
+      )}
+    >
       {webgl === false ? (
         fallback
       ) : webgl ? (
@@ -65,9 +113,12 @@ export function DesignStage({
               service={service}
               selection={selection}
               viewId={viewId}
+              light={light}
+              sway={interactive && controls && ready && seen && !touched && !calm}
               interactive={interactive}
               apiRef={apiRef}
               onReady={() => setReady(true)}
+              onTouch={() => setTouched(true)}
             />
           </div>
         </StageBoundary>
@@ -90,6 +141,42 @@ export function DesignStage({
               Drag to turn
             </div>
           ) : null}
+          {interactive ? (
+            <div className="absolute top-3 right-3 flex items-center gap-2">
+              <div role="group" aria-label="Time of day" className="flex rounded-full bg-white/85 p-1 shadow-sm backdrop-blur">
+                {stageLights.map((item) => {
+                  const Icon = lightIcons[item.id];
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={light === item.id}
+                      aria-label={item.label}
+                      title={item.label}
+                      onClick={() => {
+                        setLight(item.id);
+                        setTouched(true);
+                      }}
+                      className={cn(
+                        "grid size-8 place-items-center rounded-full text-neutral-700 transition-colors",
+                        light === item.id ? "bg-neutral-900 text-white" : "hover:bg-black/5",
+                      )}
+                    >
+                      <Icon className="size-4" aria-hidden />
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex rounded-full bg-white/85 p-1 shadow-sm backdrop-blur">
+                <StageButton label="Save a picture" onClick={savePicture}>
+                  <Camera className="size-4" />
+                </StageButton>
+                <StageButton label={expanded ? "Close full view" : "Full view"} onClick={() => setExpanded((value) => !value)}>
+                  {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+                </StageButton>
+              </div>
+            </div>
+          ) : null}
           <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
             <div role="group" aria-label="Camera view" className="flex rounded-full bg-white/85 p-1 shadow-sm backdrop-blur">
               {views.map((view) => (
@@ -100,6 +187,7 @@ export function DesignStage({
                   onClick={() => {
                     if (viewId === view.id) apiRef.current?.reset();
                     setViewId(view.id);
+                    setTouched(true);
                   }}
                   className={cn(
                     "rounded-full px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors",

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CountStat } from "@/components/count-stat";
@@ -29,6 +30,11 @@ const jsonLd = {
   slogan: "Concept project",
   disambiguatingDescription: "Fictional business for a concept website. No real address, license, or reviews.",
 };
+
+const statement: [string, boolean][] = [
+  ["We frame the structure and close the envelope, the two layers every other trade has to trust.", false],
+  ["Then we put the rest of the bench on one calendar.", true],
+];
 
 const walkFrames = [
   {
@@ -74,9 +80,18 @@ export default function HomePage() {
             <p className="eyebrow">What Helix does</p>
           </Reveal>
           <Reveal delay={0.05}>
-            <p className="display-md text-balance">
-              We frame the structure and close the envelope, the two layers every other trade has to trust.{" "}
-              <span className="text-muted-foreground">Then we put the rest of the bench on one calendar.</span>
+            <p className="scroll-say display-md text-balance">
+              {statement.map(([text, muted], part) =>
+                text.split(" ").map((word, index) => (
+                  <span
+                    key={`${part}-${index}`}
+                    className={muted ? "say text-muted-foreground" : "say"}
+                    style={{ "--i": (part ? statement[0][0].split(" ").length : 0) + index } as CSSProperties}
+                  >
+                    {word}{" "}
+                  </span>
+                )),
+              )}
             </p>
           </Reveal>
         </div>
@@ -101,9 +116,12 @@ export default function HomePage() {
 
       <section className="shell py-24 md:py-32">
         <SectionHeading kicker="How a job moves" title="Seven marks from the first walk to the punch." />
-        <ol className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <div aria-hidden className="marks-rail mt-14 h-px bg-border">
+          <i className="block h-px origin-left bg-copper" />
+        </div>
+        <ol className="marks mt-6 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
           {processSteps.map((step, index) => (
-            <li key={step.n} className="bg-background">
+            <li key={step.n} className="mark relative bg-background" style={{ "--i": index } as CSSProperties}>
               <Reveal delay={index * 0.04} className="flex h-full flex-col p-6">
                 <span className="font-mono text-xs text-copper">{step.n}</span>
                 <h3 className="mt-10 text-2xl tracking-tight">{step.title}</h3>

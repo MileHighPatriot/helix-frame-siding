@@ -7,7 +7,16 @@ export type StageView = { id: string; label: string; position: V3; target: V3 };
 export type StageApi = {
   zoom: (amount: number) => void;
   reset: () => void;
+  /** Renders the current frame and returns it as a JPEG data URL. */
+  snapshot: () => string | null;
 };
+
+export type LightId = "noon" | "golden" | "dusk";
+export const stageLights: { id: LightId; label: string }[] = [
+  { id: "noon", label: "Midday" },
+  { id: "golden", label: "Golden hour" },
+  { id: "dusk", label: "Dusk" },
+];
 
 export const stageViews: Record<ServiceSlug, StageView[]> = {
   siding: [

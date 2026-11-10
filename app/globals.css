@@ -409,3 +409,173 @@
     animation: helix-draw 1.35s ease-in-out 0.4s both;
   }
 }
+
+/* =====================================================================
+   Upgrade pass. Resting styles are the finished picture; motion is added
+   only under no-preference, scroll-linked motion only where supported.
+   ===================================================================== */
+.line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.line-rise {
+  display: block;
+}
+.scroll-meter {
+  display: none;
+}
+/* A stud wall behind the closing call to action. */
+.frame-wall {
+  z-index: -1;
+  opacity: 0.5;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.frame-wall rect {
+  fill: rgb(201 165 122 / 0.05);
+  stroke: rgb(201 165 122 / 0.34);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+}
+.wall-stud {
+  transform-origin: bottom;
+}
+.wall-plate {
+  transform-origin: left;
+}
+.mark::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--copper);
+  transform-origin: left;
+}
+
+@keyframes hx-line-rise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hx-fill-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hx-stand {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes hx-lay {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* Starts at a grey that still passes 3:1 on paper, then takes the word's own color. */
+@keyframes hx-say {
+  from {
+    color: #8b8984;
+  }
+}
+@keyframes hx-photo-out {
+  to {
+    transform: translateY(12%) scale(1.06);
+  }
+}
+@keyframes hx-copy-out {
+  to {
+    transform: translateY(-48px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .line-rise {
+    animation: hx-line-rise 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--d, 0s);
+  }
+
+  @supports (animation-timeline: view()) {
+    /* Copper hairline across the top that measures how far down the page you are. */
+    .scroll-meter {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 60;
+      height: 2px;
+      background: var(--copper);
+      transform-origin: left;
+      animation: hx-fill-x linear both;
+      animation-timeline: scroll(root);
+    }
+    .hero-photo-out {
+      animation: hx-photo-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+    .hero-copy-out {
+      animation: hx-copy-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 30vh 95vh;
+    }
+
+    /* The statement inks itself in, line by line, as it crosses the screen. */
+    .scroll-say {
+      view-timeline: --say block;
+    }
+    .say {
+      animation: hx-say linear both;
+      animation-timeline: --say;
+      animation-range: cover calc(14% + var(--i) * 1.1%) cover calc(22% + var(--i) * 1.1%);
+    }
+
+    .marks-rail i {
+      animation: hx-fill-x linear both;
+      animation-timeline: view();
+      animation-range: entry 80% cover 45%;
+    }
+    .marks {
+      view-timeline: --marks block;
+    }
+    .mark::before {
+      animation: hx-fill-x linear both;
+      animation-timeline: --marks;
+      animation-range: cover calc(14% + var(--i) * 4%) cover calc(22% + var(--i) * 4%);
+    }
+
+    /* Plates go down, then the studs stand up left to right. */
+    .frame-wall {
+      view-timeline: --wall block;
+    }
+    .frame-wall rect {
+      animation: linear both;
+      animation-timeline: --wall;
+      animation-range: entry calc(8% + var(--i) * 3.2%) entry calc(26% + var(--i) * 3.2%);
+    }
+    .wall-stud {
+      animation-name: hx-stand;
+    }
+    .wall-plate {
+      animation-name: hx-lay;
+    }
+  }
+}

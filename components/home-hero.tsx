@@ -19,7 +19,7 @@ function rise(delay: number, distance = 24) {
 export function HomeHero() {
   return (
     <section className="ink relative -mt-[4.5rem] flex min-h-[100svh] flex-col overflow-hidden">
-      <div className="absolute inset-0">
+      <div className="hero-photo-out absolute inset-0">
         <div className="ken-burns absolute inset-0">
           <Photo src={heroPhoto} alt="A Denver bungalow with a new fiber-cement addition and a tied-in roof" priority sizes="100vw" />
         </div>
@@ -27,17 +27,21 @@ export function HomeHero() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#0e1012]/80 via-[#0e1012]/25 to-transparent" />
       </div>
 
-      <div className="shell relative flex flex-1 flex-col justify-end pt-32 pb-8 md:pb-10">
+      <div className="hero-copy-out shell relative flex flex-1 flex-col justify-end pt-32 pb-8 md:pb-10">
         <p className="motion-rise eyebrow flex items-center gap-3 text-white/80" data-inview="true" style={rise(0.05, 12)}>
           <span className="size-1.5 rounded-full bg-copper" aria-hidden />
           Denver · Front Range
         </p>
         <h1 className="display-xl mt-6 max-w-6xl text-white">
-          <span className="motion-rise block" data-inview="true" style={rise(0.12)}>
-            Frame the structure.
+          <span className="line-mask">
+            <span className="line-rise" style={{ "--d": "0.1s" } as CSSProperties}>
+              Frame the structure.
+            </span>
           </span>
-          <span className="motion-rise block" data-inview="true" style={rise(0.22)}>
-            Finish the <em className="font-heading text-[#f1b48c] italic">skin.</em>
+          <span className="line-mask">
+            <span className="line-rise" style={{ "--d": "0.22s" } as CSSProperties}>
+              Finish the <em className="font-heading text-[#f1b48c] italic">skin.</em>
+            </span>
           </span>
         </h1>
 
