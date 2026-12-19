@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Box, Phone } from "lucide-react";
+import { ArrowUpRight, Box, Phone, Play } from "lucide-react";
 import { Photo } from "@/components/photo";
 import { buttonVariants } from "@/components/ui/button";
 import { company, heroPhoto } from "@/lib/content";
@@ -45,7 +45,7 @@ export function HomeHero() {
           </span>
         </h1>
 
-        <div className="motion-rise mt-10 grid gap-8 lg:grid-cols-[minmax(0,36rem)_auto] lg:items-end lg:justify-between" data-inview="true" style={rise(0.4, 16)}>
+        <div className="motion-rise mt-10 grid gap-8 max-sm:order-1 max-sm:mt-6 lg:grid-cols-[minmax(0,36rem)_auto] lg:items-end lg:justify-between" data-inview="true" style={rise(0.4, 16)}>
           <p className="text-lg leading-8 text-pretty text-white/80">
             Helix builds the skeleton and the exterior envelope of Denver homes, then keeps the electrician, the plumber, and the roofer on one schedule. One crew answers for the whole shell.
           </p>
@@ -65,7 +65,17 @@ export function HomeHero() {
           </div>
         </div>
 
-        <dl className="motion-rise mt-14 grid grid-cols-2 gap-6 border-t border-white/15 pt-6 sm:grid-cols-3" data-inview="true" style={rise(0.55, 10)}>
+        <Link href="/studio/#blueprint-to-reality" prefetch={false}
+          className="group mt-8 inline-flex w-fit items-center gap-4 text-white">
+          <span className="grid size-11 place-items-center rounded-full border border-white/60 transition-colors group-hover:bg-copper">
+            <Play className="ml-0.5 size-4" fill="currentColor" aria-hidden />
+          </span>
+          <span>
+            <span className="block font-mono text-[10px] tracking-[0.18em] text-[#f1b48c] uppercase">Watch the build · 00:38</span>
+            <span className="font-heading text-xl">Blueprint to Reality</span>
+          </span>
+        </Link>
+        <dl className="motion-rise mt-8 grid grid-cols-2 max-sm:order-2 gap-6 border-t border-white/15 pt-6 sm:grid-cols-3" data-inview="true" style={rise(0.55, 10)}>
           {facts.map((fact) => (
             <div key={fact.label}>
               <dt className="font-mono text-[0.66rem] tracking-[0.14em] text-white/55 uppercase">{fact.label}</dt>

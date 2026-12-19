@@ -600,12 +600,13 @@ function registerGlass(material: THREE.MeshStandardMaterial | null) {
   };
 }
 
-export function Glass({ w, h, z = 0, tint = glassMaterial.color }: { w: number; h: number; z?: number; tint?: string }) {
+export function Glass({ w, h, z = 0, tint = glassMaterial.color, glow }: { glow?: THREE.Texture; w: number; h: number; z?: number; tint?: string }) {
   return (
     <mesh position={[0, h / 2, z]}>
       <planeGeometry args={[w, h]} />
       <meshStandardMaterial
         ref={registerGlass}
+        emissiveMap={glow ?? null}
         emissive="#ffbf73"
         color={tint}
         roughness={glassMaterial.roughness}
@@ -631,7 +632,7 @@ export function Casing({ openings, color, width = 0.1, depth = 0.028, sill = tru
   return <Boxes items={items} color={color} roughness={0.7} />;
 }
 
-export function WindowUnit({ opening, frame = "#2a2c2e", split = "double" }: { opening: Opening; frame?: string; split?: "double" | "grid" | "single" }) {
+export function WindowUnit({ opening, frame = "#2a2c2e", split = "double", glow }: { glow?: THREE.Texture; opening: Opening; frame?: string; split?: "double" | "grid" | "single" }) {
   const { x, y, w, h } = opening;
   const bars = useMemo(() => {
     const t = 0.055;
@@ -651,7 +652,7 @@ export function WindowUnit({ opening, frame = "#2a2c2e", split = "double" }: { o
         <boxGeometry args={[w, h, 0.2]} />
         <meshStandardMaterial color="#20262b" roughness={1} side={THREE.BackSide} />
       </mesh>
-      <Glass w={w} h={h} z={-0.005} />
+      <Glass w={w} h={h} z={-0.005} glow={glow} />
       <Boxes items={bars} color={frame} roughness={0.5} />
     </group>
   );

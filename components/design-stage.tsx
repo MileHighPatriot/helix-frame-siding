@@ -2,10 +2,13 @@
 
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Camera, Maximize2, Minimize2, Minus, Moon, Move3d, Plus, RotateCcw, Sun, Sunset } from "lucide-react";
+import { ArrowUpRight, Camera, Maximize2, Minimize2, Minus, Moon, Move3d, Play, Plus, RotateCcw, Sun, Sunset } from "lucide-react";
 import { stageLights, stageViews, type LightId, type StageApi } from "@/components/studio/views";
 import type { ServiceSlug } from "@/lib/content-types";
 import type { Selection } from "@/lib/scenes";
+import { BuildTimeline, Cutaway, PartNote } from "./studio/build-timeline";
+import { Construction, phases } from "./studio/construction";
+import styles from "./studio/build.module.css";
 import { cn } from "cn";
 
 const StageCanvas = dynamic(() => import("@/components/studio/stage-canvas"), { ssr: false });
@@ -34,28 +37,62 @@ class StageBoundary extends Component<{ children: ReactNode; fallback: ReactNode
   }
 }
 
+export function launchFilm() {
+  if (!detectWebGL()) return null;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return new Construction(calm ? phases[0].focus : 0);
+}
+
+export function ConstructionButton({ start }: { start: (build: Construction) => void }) {
+  const webgl = useSyncExternalStore(noop, detectWebGL, () => undefined);
+  if (!webgl) return null;
+  return (
+    <button type="button" onClick={() => {
+      const film = launchFilm();
+      if (film) start(film);
+    }}
+      className="flex w-fit items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+      <Play size={14} fill="currentColor" aria-hidden /> Blueprint to Reality
+    </button>
+  );
+}
+
 export function DesignStage({
   service,
   selection,
   interactive = true,
   controls = true,
+  build,
+  closeBuild,
   className,
 }: {
   service: ServiceSlug;
   selection: Selection;
   interactive?: boolean;
   controls?: boolean;
+  build?: Construction | null;
+  closeBuild?: () => void;
   className?: string;
 }) {
   const webgl = useSyncExternalStore(noop, detectWebGL, () => undefined);
   const views = stageViews[service];
   const [viewId, setViewId] = useState(views[0].id);
   const [ready, setReady] = useState(false);
-  const [light, setLight] = useState<LightId>("noon");
+  const [selectedLight, setLight] = useState<LightId>();
+  const light = selectedLight ?? (build ? "dusk" : "noon");
   const [touched, setTouched] = useState(false);
   const [seen, setSeen] = useState(false);
   const [calm, setCalm] = useState(true);
-  const [expanded, setExpanded] = useState(false);
+  const [full, setFull] = useState(false);
+  const [inlineFilm, setInlineFilm] = useState<Construction | null>(null);
+  const expanded = build ? inlineFilm !== build : full;
+  function setExpanded(value: boolean) {
+    if (build) setInlineFilm(value ? null : build);
+    else setFull(value);
+  }
+  const [finished, setFinished] = useState<Construction | null>(null);
+  const [cutaway, setCutaway] = useState(false);
+  const directing = !!build && finished !== build;
   const apiRef = useRef<StageApi | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const fallback = <StageFallback />;
@@ -64,25 +101,58 @@ export function DesignStage({
   useEffect(() => {
     const node = rootRef.current;
     if (!node) return;
-    setCalm(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setCalm(motion.matches);
+    update();
+    motion.addEventListener("change", update);
     const observer = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting), { threshold: 0.35 });
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      motion.removeEventListener("change", update);
+      observer.disconnect();
+    };
   }, []);
+
+  useEffect(() => {
+    if (!build || expanded) return;
+    rootRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [build, expanded]);
+
+  function enterStudio() {
+    setTouched(true);
+    setLight(light);
+    closeBuild?.();
+    requestAnimationFrame(() => rootRef.current?.scrollIntoView({ block: "center", behavior: "instant" }));
+  }
 
   // Full-window mode: Escape closes it, and the page behind does not scroll.
   useEffect(() => {
     if (!expanded) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setExpanded(false);
+      if (event.key === "Escape") {
+        if (build) setInlineFilm(build);
+        else setFull(false);
+      }
+      if (event.code === "Space" && build && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault();
+        rootRef.current?.querySelector<HTMLButtonElement>("button[data-play]")?.click();
+      }
+      if (event.key === "Tab") {
+        const items = rootRef.current?.querySelectorAll<HTMLElement>("button, input");
+        if (!items?.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
     };
+    rootRef.current?.focus({ preventScroll: true });
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [expanded]);
+  }, [expanded, build]);
 
   function savePicture() {
     const url = apiRef.current?.snapshot();
@@ -98,9 +168,16 @@ export function DesignStage({
   return (
     <div
       ref={rootRef}
+      role={expanded ? "dialog" : undefined}
+      aria-modal={expanded || undefined}
+      aria-label={expanded ? build ? "Blueprint to Reality" : "Full view" : undefined}
+      tabIndex={-1}
       className={cn(
         "relative isolate overflow-hidden bg-[#dce2e5] [&_canvas]:touch-pan-y!",
         className,
+        build && styles.stage,
+        build && expanded && styles.cinema,
+        build && !expanded && "aspect-auto! min-h-[clamp(465px,68svh,640px)] min-w-0",
         expanded ? "fixed! inset-0! z-[80] aspect-auto! h-dvh! max-h-none! min-h-0! w-screen! rounded-none!" : undefined,
       )}
     >
@@ -108,14 +185,15 @@ export function DesignStage({
         fallback
       ) : webgl ? (
         <StageBoundary fallback={fallback}>
-          <div className={cn("absolute inset-0 transition-opacity duration-700", ready ? "opacity-100" : "opacity-0")}>
+          <div style={{ bottom: build ? "var(--dock)" : 0 }} className={cn("absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none", ready ? "opacity-100" : "opacity-0")}>
             <StageCanvas
               service={service}
               selection={selection}
               viewId={viewId}
               light={light}
-              sway={interactive && controls && ready && seen && !touched && !calm}
-              interactive={interactive}
+              build={build ?? undefined}
+              sway={!build && interactive && controls && ready && seen && !touched && !calm}
+              interactive={interactive && !directing}
               apiRef={apiRef}
               onReady={() => setReady(true)}
               onTouch={() => setTouched(true)}
@@ -133,16 +211,53 @@ export function DesignStage({
         </div>
       ) : null}
 
-      {controls && webgl !== false ? (
+      {build && ready ? (
         <>
-          {interactive ? (
-            <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 font-mono text-[10.5px] tracking-[0.12em] text-neutral-700 uppercase shadow-sm backdrop-blur">
+          <PartNote build={build} />
+          <BuildTimeline build={build} active={seen} calm={calm} cutaway={cutaway} onComplete={(done) => {
+            setViewId(views[0].id);
+            setTouched(true);
+            setFinished(done ? build : null);
+            setCutaway(false);
+          }} />
+          {directing ? (
+            <div className={styles.mast}>
+              <span className={styles.mark}>Helix <small>Frame &amp; Siding</small></span>
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={enterStudio} className="flex items-center gap-2 text-xs">
+                  Skip to studio <ArrowUpRight size={15} />
+                </button>
+                <StageButton label={expanded ? "Close full view" : "Full view"} onClick={() => setExpanded(!expanded)}>
+                  {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                </StageButton>
+              </div>
+            </div>
+          ) : (
+            <>
+              {cutaway && <Cutaway build={build} />}
+              <div className="absolute top-3 left-3 flex rounded-full bg-white/90 p-1 shadow-sm">
+                <button type="button" aria-pressed={cutaway} className="rounded-full px-2 py-2 text-xs font-medium aria-pressed:bg-neutral-900 aria-pressed:text-white"
+                  onClick={() => setCutaway(!cutaway)}>Cutaway</button>
+                <button type="button" className="px-2 text-xs font-medium" aria-label="Customize in studio" onClick={enterStudio}>Customize</button>
+              </div>
+            </>
+          )}
+        </>
+      ) : null}
+
+      {controls && webgl !== false && !directing ? (
+        <>
+          {interactive && !build ? (
+            <div className={cn(
+              "pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 font-mono text-[10.5px] tracking-[0.12em] text-neutral-700 uppercase shadow-sm backdrop-blur",
+              service === "additions" && "max-[390px]:hidden",
+            )}>
               <Move3d className="size-3.5" aria-hidden />
               Drag to turn
             </div>
           ) : null}
           {interactive ? (
-            <div className="absolute top-3 right-3 flex items-center gap-2">
+            <div className={cn("absolute right-3 flex items-center gap-2", build ? styles.tools : "top-3")}>
               <div role="group" aria-label="Time of day" className="flex rounded-full bg-white/85 p-1 shadow-sm backdrop-blur">
                 {stageLights.map((item) => {
                   const Icon = lightIcons[item.id];
@@ -171,13 +286,13 @@ export function DesignStage({
                 <StageButton label="Save a picture" onClick={savePicture}>
                   <Camera className="size-4" />
                 </StageButton>
-                <StageButton label={expanded ? "Close full view" : "Full view"} onClick={() => setExpanded((value) => !value)}>
+                <StageButton label={expanded ? "Close full view" : "Full view"} onClick={() => setExpanded(!expanded)}>
                   {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
                 </StageButton>
               </div>
             </div>
           ) : null}
-          <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+          <div style={build ? { bottom: "calc(var(--dock) + 12px)" } : undefined} className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
             <div role="group" aria-label="Camera view" className="flex rounded-full bg-white/85 p-1 shadow-sm backdrop-blur">
               {views.map((view) => (
                 <button
@@ -191,6 +306,7 @@ export function DesignStage({
                   }}
                   className={cn(
                     "rounded-full px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors",
+                    service === "additions" && "max-sm:px-2",
                     viewId === view.id ? "bg-neutral-900 text-white" : "hover:bg-black/5",
                   )}
                 >

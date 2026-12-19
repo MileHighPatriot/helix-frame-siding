@@ -40,9 +40,9 @@ export const stageViews: Record<ServiceSlug, StageView[]> = {
     { id: "beam", label: "Beam", position: [-1.8, 1.35, 1.6], target: [-0.2, 2.45, -2] },
   ],
   additions: [
-    { id: "corner", label: "Corner", position: [12.8, 4.4, 13.8], target: [-0.5, 2.6, 0] },
-    { id: "front", label: "Front", position: [0.5, 3.2, 19], target: [-1.2, 2.8, 0] },
-    { id: "side", label: "Side", position: [16, 3.5, 1.5], target: [2, 2.8, -0.3] },
+    { id: "corner", label: "Corner", position: [15.4, 3.1, 17.2], target: [-0.35, 3.62, 0] },
+    { id: "front", label: "Front", position: [0.5, 4.2, 21], target: [-1.2, 3.6, 0] },
+    { id: "side", label: "Side", position: [21, 4.3, 1.5], target: [2, 3.8, -0.3] },
   ],
   framing: [
     { id: "corner", label: "Corner", position: [8.8, 4.7, 9.4], target: [-0.3, 1.6, -0.6] },

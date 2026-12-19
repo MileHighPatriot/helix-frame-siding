@@ -6,6 +6,9 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import type { ServiceSlug } from "@/lib/content-types";
 import type { Selection } from "@/lib/scenes";
+import { between, type Construction } from "./construction";
+import { filmCamera } from "./film-camera";
+import { BuildEnvironment } from "./build-scene";
 import { AdditionScene } from "./scene-addition";
 import { DeckScene } from "./scene-deck";
 import { FramingScene } from "./scene-framing";
@@ -74,6 +77,7 @@ const indoorMoods: Record<LightId, Pick<Mood, "sunColor" | "sunPower" | "fill" |
 
 export default function StageCanvas({
   service,
+  build,
   selection,
   viewId,
   light = "noon",
@@ -84,6 +88,7 @@ export default function StageCanvas({
   onTouch,
 }: {
   service: ServiceSlug;
+  build?: Construction;
   selection: Selection;
   viewId: string;
   light?: LightId;
@@ -98,8 +103,8 @@ export default function StageCanvas({
   const first = stageViews[service][0];
   return (
     <Canvas
-      shadows="soft"
-      dpr={[1, 2]}
+      shadows="percentage"
+      dpr={[1, build ? 1.5 : 2]}
       frameloop="demand"
       camera={{ fov: look.fov ?? 34, near: 0.1, far: 220, position: first.position }}
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: look.interior ? 0.92 : 1 }}
@@ -107,7 +112,7 @@ export default function StageCanvas({
     >
       {look.interior ? <color attach="background" args={[look.sky]} /> : null}
       {look.fog ? <fog attach="fog" args={[look.sky, look.fog[0], look.fog[1]]} /> : null}
-      <Atmosphere interior={look.interior} light={light} sky={look.sky} />
+      <Atmosphere addition={service === "additions"} build={build} interior={look.interior} light={light} sky={look.sky} />
       <Environment resolution={128} frames={1}>
         <color attach="background" args={[look.interior ? "#efece6" : "#cdd8de"]} />
         <Lightformer form="rect" intensity={2.2} position={[0, 8, 4]} rotation={[-Math.PI / 2.4, 0, 0]} scale={[16, 6, 1]} />
@@ -115,8 +120,9 @@ export default function StageCanvas({
         <Lightformer form="rect" intensity={0.6} color="#ffe9cf" position={[10, 2, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[10, 3, 1]} />
       </Environment>
       <FitFov base={look.fov ?? 34} />
-      <Scene service={service} selection={selection} />
-      <Controls service={service} viewId={viewId} interactive={interactive} apiRef={apiRef} look={look} sway={sway} onTouch={onTouch} />
+      {build && <BuildEnvironment build={build} />}
+      <Scene service={service} selection={selection} build={build} />
+      <Controls build={build} two={selection.stories === "two"} service={service} viewId={viewId} interactive={interactive} apiRef={apiRef} look={look} sway={sway} onTouch={onTouch} />
     </Canvas>
   );
 }
@@ -145,16 +151,41 @@ const skyVertex = /* glsl */ `
   }
 `;
 const skyFragment = /* glsl */ `
+  uniform float mountainSky;
+  uniform vec2 filmLight;
   uniform vec3 top;
   uniform vec3 horizon;
   uniform vec3 sunDir;
   uniform vec3 sunColor;
   varying vec3 vDir;
+  float hash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * .1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+  float noise2d(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+  }
   void main() {
     float h = clamp(vDir.y, 0.0, 1.0);
     vec3 color = mix(horizon, top, pow(h, 0.55));
     float s = max(dot(normalize(vDir), normalize(sunDir)), 0.0);
     color += sunColor * (pow(s, 220.0) * 0.9 + pow(s, 9.0) * 0.22);
+    float twilight = filmLight.x;
+    if (mountainSky > 0.5 && twilight > 0.0) {
+      vec3 ray = normalize(vDir);
+      float height = max(0., ray.y);
+      vec2 uv = vec2(ray.x - ray.z * 0.32, height * 4.0) * 4.;
+      float streak = noise2d(uv) * 0.55 + noise2d(uv*2.2) * 0.28 + noise2d(uv*5.) * 0.12 + noise2d(uv*12.) * 0.05;
+      vec3 horizonLight = vec3(1.,0.33,0.115) * (1.0-0.6*twilight);
+      vec3 night = mix(horizonLight, vec3(.033,.064,.126), smoothstep(0.0,0.27,height));
+      night = mix(night, vec3(.008,.018,.05), smoothstep(.2,.62,height));
+      float cloud = smoothstep(0.47,0.74,streak) * smoothstep(.03,.19,height);
+      night = mix(night, mix(vec3(.70,.225,.11),vec3(.10,.085,.14),smoothstep(.1,.3,height)), cloud * .72);
+      color = mix(color,night,smoothstep(0.,0.84,twilight));
+    }
     gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
   }
@@ -166,7 +197,7 @@ const ease = (t: number) => t * t * (3 - 2 * t);
  * Sky, sun and fill light for the chosen time of day. A change glides over about a second;
  * the canvas only renders on demand, so each frame of the glide asks for the next one.
  */
-function Atmosphere({ interior, light, sky }: { interior?: boolean; light: LightId; sky: string }) {
+function Atmosphere({ addition, build, interior, light, sky }: { addition: boolean; build?: Construction; interior?: boolean; light: LightId; sky: string }) {
   const get = useThree((state) => state.get);
   const invalidate = useThree((state) => state.invalidate);
   const sun = useRef<THREE.DirectionalLight>(null);
@@ -174,12 +205,14 @@ function Atmosphere({ interior, light, sky }: { interior?: boolean; light: Light
   const lamp = useRef<THREE.PointLight>(null);
   const uniforms = useMemo(
     () => ({
+      mountainSky: { value: addition ? 1 : 0 },
+      filmLight: { value: new THREE.Vector2() },
       top: { value: new THREE.Color(moods.noon.top) },
       horizon: { value: new THREE.Color(moods.noon.horizon) },
       sunDir: { value: new THREE.Vector3(...moods.noon.sun) },
       sunColor: { value: new THREE.Color(moods.noon.sunColor) },
     }),
-    [],
+    [addition],
   );
   const glide = useRef<{ t: number; from: ReturnType<typeof read> | null }>({ t: 1, from: null });
   const first = useRef(true);
@@ -230,6 +263,7 @@ function Atmosphere({ interior, light, sky }: { interior?: boolean; light: Light
     if (scene.fog) scene.fog.color.copy(uniforms.horizon.value);
     scene.environmentIntensity = mix(from.env, mood.env);
     glassGlow.value = mix(from.glow, mood.glow);
+    uniforms.filmLight.value.setX(glassGlow.value / moods.dusk.glow);
     for (const pane of glassPanes) pane.emissiveIntensity = glassGlow.value;
   }
 
@@ -259,7 +293,30 @@ function Atmosphere({ interior, light, sky }: { interior?: boolean; light: Light
     [],
   );
 
-  useFrame((_, delta) => {
+  const horizonSun = useMemo(() => new THREE.Vector3(...moods[light].sun), [light]);
+  const building = useRef(false);
+  const timberSun = useMemo(() => new THREE.Color("#ffead0"), []);
+  const finishSun = useMemo(() => new THREE.Color(moods[light].sunColor), [light]);
+  useFrame(({ scene }, delta) => {
+    if (build && build.progress < 100 && sun.current && hemi.current) {
+      const k = between(build.progress, 78, 96);
+      const lights = between(build.progress, 82, 93);
+      const mood = moods[light];
+      sun.current.position.set(10, 8, -4).lerp(horizonSun, k);
+      sun.current.color.copy(timberSun).lerp(finishSun, k);
+      uniforms.filmLight.value.setX(lights * mood.glow / moods.dusk.glow);
+      glassGlow.value = lights * mood.glow;
+      for (const pane of glassPanes) pane.emissiveIntensity = glassGlow.value;
+      sun.current.intensity = THREE.MathUtils.lerp(3.1, mood.sunPower, k);
+      hemi.current.intensity = THREE.MathUtils.lerp(0.64, mood.fill, k);
+      scene.environmentIntensity = THREE.MathUtils.lerp(0.48, mood.env, k);
+      building.current = true;
+      return;
+    }
+    if (building.current) {
+      building.current = false;
+      apply(read(), 1);
+    }
     const state = glide.current;
     if (!state.from || state.t >= 1) return;
     state.t = Math.min(1, state.t + delta / 1.1);
@@ -319,16 +376,18 @@ function Atmosphere({ interior, light, sky }: { interior?: boolean; light: Light
   );
 }
 
-function Scene({ service, selection }: { service: ServiceSlug; selection: Selection }) {
+function Scene({ service, selection, build }: { service: ServiceSlug; selection: Selection; build?: Construction }) {
+  if (service === "additions") return <AdditionScene selection={selection} build={build} />;
   if (service === "siding") return <SidingScene selection={selection} />;
   if (service === "decking") return <DeckScene selection={selection} />;
   if (service === "outdoor-structures") return <OutdoorScene selection={selection} />;
   if (service === "remodels") return <RemodelScene selection={selection} />;
-  if (service === "additions") return <AdditionScene selection={selection} />;
   return <FramingScene selection={selection} />;
 }
 
 function Controls({
+  build,
+  two,
   service,
   viewId,
   interactive,
@@ -337,6 +396,8 @@ function Controls({
   sway,
   onTouch,
 }: {
+  build?: Construction;
+  two: boolean;
   service: ServiceSlug;
   viewId: string;
   interactive: boolean;
@@ -363,6 +424,23 @@ function Controls({
     controls.addEventListener("controlstart", stop);
     return () => controls.removeEventListener("controlstart", stop);
   }, []);
+
+  // setLookAt itself invalidates the demand loop, even for an identical pose.
+  const lastPose = useRef({ progress: -1, aspect: 0, two: false });
+  // Run before drei updates the controls. At 100% the studio takes the same pose.
+  useFrame(({ size }) => {
+    const controls = ref.current;
+    if (!build || !controls || build.progress >= 100) {
+      lastPose.current.progress = -1;
+      return;
+    }
+    const p = build.progress;
+    const aspect = size.width / size.height;
+    const previous = lastPose.current;
+    if (previous.progress === p && previous.aspect === aspect && previous.two === two) return;
+    lastPose.current = { progress: p, aspect, two };
+    void controls.setLookAt(...filmCamera(p, aspect, two, stageViews[service][0]), false);
+  }, -2);
 
   // Idle turn: a slow swing a few degrees either side of where the camera settled.
   useEffect(() => {
@@ -406,11 +484,16 @@ function Controls({
     const azimuthCenter = Math.atan2(stageViews[service][0].position[0] - center[0], stageViews[service][0].position[2] - center[2]);
     controls.minAzimuthAngle = azimuthCenter - look.azimuth;
     controls.maxAzimuthAngle = azimuthCenter + look.azimuth;
-    controls.minPolarAngle = look.polar[0];
-    controls.maxPolarAngle = look.polar[1];
-    controls.minDistance = look.distance[0];
+    controls.minPolarAngle = build && !interactive ? 0 : look.polar[0];
+    controls.maxPolarAngle = build && !interactive ? Math.PI : look.polar[1];
+    controls.minDistance = build && !interactive ? 0.2 : look.distance[0];
     controls.maxDistance = look.distance[1];
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (build && !interactive) {
+      placed.current = true;
+      invalidate();
+      return;
+    }
     if (!placed.current && !look.interior && !calm) {
       // Opening move: start higher and farther out, then settle into the first view.
       const [px, py, pz] = view.position;
@@ -422,11 +505,11 @@ function Controls({
         if (ref.current) ref.current.smoothTime = 0.35;
       }, 2000);
     } else {
-      void controls.setLookAt(...view.position, ...view.target, placed.current);
+      void controls.setLookAt(...view.position, ...view.target, placed.current && !calm);
     }
     placed.current = true;
     invalidate();
-  }, [service, viewId, look, invalidate]);
+  }, [service, viewId, look, invalidate, build, interactive]);
 
   useEffect(() => {
     if (!apiRef) return;

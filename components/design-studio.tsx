@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Link2 } from "lucide-react";
-import { DesignStage } from "@/components/design-stage";
+import type { Construction } from "./studio/construction";
+import { ConstructionButton, DesignStage } from "@/components/design-stage";
 import type { ServiceSlug } from "@/lib/content-types";
 import {
   controlsFor,
@@ -23,12 +24,16 @@ export function DesignStudio({
   value,
   onChange,
   compact = false,
+  construction,
 }: {
   service: ServiceSlug;
   value?: string;
   onChange?: (id: string) => void;
   compact?: boolean;
+  construction?: { build: Construction | null; close: () => void };
 }) {
+  const [localBuild, setLocalBuild] = useState<Construction | null>(null);
+  const build = service === "additions" && !compact ? construction?.build ?? localBuild : null;
   const [local, setLocal] = useState(() => value ?? defaultDesignId(service));
   const [copied, setCopied] = useState(false);
   const id = value ?? local;
@@ -59,6 +64,7 @@ export function DesignStudio({
 
   return (
     <div className="grid gap-4">
+      {!compact && !construction && service === "additions" && !build && <ConstructionButton start={setLocalBuild} />}
       {!compact && value === undefined ? (
         <Suspense fallback={null}>
           <DesignFromUrl service={service} onFound={choose} />
@@ -71,6 +77,8 @@ export function DesignStudio({
         )}
       >
         <DesignStage
+          build={build}
+          closeBuild={construction?.close ?? (() => setLocalBuild(null))}
           key={service}
           service={service}
           selection={selection}
