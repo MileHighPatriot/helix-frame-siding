@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { ArrowLeftRight, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeftRight, Pause, Play, Repeat, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { between, phases, type Construction } from "./construction";
 import styles from "./build.module.css";
 
 const duration = 38000;
+const revealHold = 4000;
 
 function timecode(progress: number) {
   const seconds = Math.floor(progress * duration / 100000);
@@ -50,6 +51,8 @@ export function BuildTimeline({ build, calm, active, cutaway, onComplete }: {
 }) {
   const [progress, setProgress] = useState(build.progress);
   const [restart, setRestart] = useState(0);
+  const dock = useRef<HTMLDivElement>(null);
+  const [loop, setLoop] = useState(!calm);
   const score = useRef<HTMLAudioElement>(null);
   const [sound, setSound] = useState(false);
   const [direction, setDirection] = useState(1);
@@ -59,7 +62,7 @@ export function BuildTimeline({ build, calm, active, cutaway, onComplete }: {
   const current = phases[phase];
 
   // Sound is opt-in. Reversing and jumping to a chapter are silent edits.
-  const audible = playing && active && direction === 1 && destination === null;
+  const audible = playing && active && direction === 1 && destination === null && progress < 100;
   useEffect(() => {
     const player = score.current;
     if (!sound || !audible || !player) return;
@@ -105,12 +108,27 @@ export function BuildTimeline({ build, calm, active, cutaway, onComplete }: {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const stop = () => {
       if (!preference.matches) return;
+      setLoop(false);
       setPlaying(false);
       setDestination(null);
     };
     preference.addEventListener("change", stop);
     return () => preference.removeEventListener("change", stop);
   }, []);
+
+  // Let visitors explore the finished model without a replay interrupting them.
+  const holding = playing && direction === 1 && progress === 100;
+  useEffect(() => {
+    const controls = dock.current;
+    const stage = controls?.parentElement;
+    if (!holding || !stage) return;
+    const inspect = (event: Event) => {
+      if (event.target instanceof Node && !controls.contains(event.target)) setPlaying(false);
+    };
+    const events = ["pointerdown", "wheel", "focusin", "click"];
+    events.forEach((type) => stage.addEventListener(type, inspect, true));
+    return () => events.forEach((type) => stage.removeEventListener(type, inspect, true));
+  }, [holding]);
 
   const renderFrame = useEffectEvent(draw);
   useEffect(() => {
@@ -132,8 +150,14 @@ export function BuildTimeline({ build, calm, active, cutaway, onComplete }: {
         }
       } else {
         const next = Math.min(100, Math.max(0, from + direction * elapsed * 100 / duration));
-        renderFrame(next);
-        if (direction > 0 ? next === 100 : next === 0) {
+        if (next !== build.progress) renderFrame(next);
+        if (direction > 0 && next === 100 && loop) {
+          if (elapsed >= (100 - from) * duration / 100 + revealHold) {
+            renderFrame(0);
+            setRestart((n) => n + 1);
+            return;
+          }
+        } else if (direction > 0 ? next === 100 : next === 0) {
           setPlaying(false);
           return;
         }
@@ -142,7 +166,7 @@ export function BuildTimeline({ build, calm, active, cutaway, onComplete }: {
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [build, playing, direction, destination, active, restart]);
+  }, [build, playing, direction, destination, active, restart, loop]);
 
   function play(dir: number) {
     setDestination(null);
@@ -153,14 +177,15 @@ export function BuildTimeline({ build, calm, active, cutaway, onComplete }: {
   }
 
   const moving = playing || destination !== null;
-  const detail = progress < 100 ? current.detail : cutaway
+  const detail = holding ? "Replaying shortly. Interact with the house to stay here."
+    : progress < 100 ? current.detail : cutaway
     ? "Drag the divider to compare framing and finishes."
     : "Choose Cutaway to see the frame beneath your finishes.";
   const action = moving ? "Pause" : direction < 0 ? "Play backwards" : "Play";
   return (
     <>
     <FilmTitles p={progress} />
-    <div className={styles.dock} role="group" aria-label="Construction timeline">
+    <div ref={dock} className={styles.dock} role="group" aria-label="Construction timeline">
       <audio ref={score} preload="none" src="/blueprint.m4a" />
       <div className="flex items-center gap-1">
         <button data-play type="button" aria-label={action} title={action} className={styles.play}
@@ -176,6 +201,10 @@ export function BuildTimeline({ build, calm, active, cutaway, onComplete }: {
         <button type="button" aria-label="Reverse playback" aria-pressed={direction < 0} title="Reverse playback"
           onClick={() => play(progress === 100 ? -1 : -direction)}>
           <ArrowLeftRight size={16} />
+        </button>
+        <button type="button" aria-label="Loop film" aria-pressed={loop}
+          title={loop ? "Turn off loop" : "Loop film"} onClick={() => setLoop(!loop)}>
+          <Repeat size={16} />
         </button>
         <button type="button" aria-label="Film sound" aria-pressed={sound}
           title={sound ? "Mute film" : "Enable sound for forward playback"} onClick={() => setSound(!sound)}>

@@ -158,11 +158,11 @@
 }
 
 .clock { margin-left: auto; font: 11px var(--font-geist-mono), monospace; color: #ffffffc2; }
-@container (max-width: 375px) {
+@container (max-width: 410px) {
   .clock { display: none; }
   .dock > div:first-of-type { gap: 0; }
 }
-@container (max-width: 315px) {
+@container (max-width: 355px) {
   .dock > div:first-of-type > div { margin-left: 3px; padding-left: 7px; }
   .dock > div:first-of-type span { font-size: 16px; }
   .dock > div:first-of-type span:first-child { display: none; }
